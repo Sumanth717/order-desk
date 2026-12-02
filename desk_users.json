@@ -1,0 +1,11 @@
+{
+  "users": {
+    "de1": {
+      "salt": "6bdded6218c5579eb4d8129083eb2127",
+      "hash": "94339baefc2dfdf4ed3e5f387b085af6af70a4d95cc8c61e2fa6839294056ecb",
+      "rounds": 200000,
+      "display": "order desk automation",
+      "sap_user": "palagani"
+    }
+  }
+}

@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Desk</title>
+<style>
+:root{
+  --canvas:#EEF1F4; --panel:#FFFFFF; --line:#D5DBE1; --line-2:#B9C2CB;
+  --ink:#17202A; --ink-2:#4B5764; --ink-3:#6E7A87;
+  --shaft:#1A2531; --shaft-2:#26323F; --shaft-3:#34424F; --shaft-ink:#C4CDD6;
+  --amber:#FFB000; --amber-deep:#8A5A00; --amber-bg:#FFF3D1;
+  --go:#0A7D52; --go-bg:#E1F3EA; --stop:#BF342C; --stop-bg:#FBE8E6; --link:#0E5C9E;
+  --display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --code:Consolas,"Cascadia Mono","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;letter-spacing:.005em;line-height:1.15}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+code,.sapname{font-family:var(--code);font-size:12.5px;white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border-radius:4px;border:1px solid var(--line-2);background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--shaft);border-color:var(--shaft);color:#fff}
+.btn.primary:hover{background:#0F1821}
+.btn.go{background:var(--go);border-color:var(--go);color:#fff}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--link);padding:0 8px;min-height:34px}
+.btn.quiet:hover{text-decoration:underline}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn .lamp{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px rgba(255,176,0,.25)}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+.spin.dark{border-color:var(--line);border-top-color:var(--ink)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- sign-in ---------- */
+#login{min-height:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr)}
+.pitch{background:var(--shaft);color:#fff;padding:48px 56px;display:flex;flex-direction:column;gap:40px;position:relative;overflow:hidden}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-size:21px;font-weight:600}
+.pitch h1{font-size:clamp(34px,4.2vw,58px);font-weight:700;max-width:13ch;letter-spacing:-.01em;line-height:1.02}
+.pitch .lede{color:var(--shaft-ink);max-width:46ch;font-size:16.5px}
+.route{list-style:none;margin:auto 0 0;padding:0 0 0 54px;position:relative;max-width:520px}
+.route::before{content:"";position:absolute;left:14px;top:-6px;bottom:-6px;width:22px;border-radius:3px;background:var(--shaft-2);box-shadow:inset 0 0 0 1px var(--shaft-3)}
+.route li{display:flex;gap:14px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--shaft-3);color:var(--shaft-ink)}
+.route li:last-child{border-bottom:0}
+.route b{font-family:var(--display);font-size:19px;color:#fff;width:18px;font-weight:600}
+.route span{color:#fff;font-weight:600}
+.route small{display:block;font-size:13.5px;color:var(--shaft-ink)}
+.route .car{position:absolute;left:16px;top:0;width:18px;height:34px;border-radius:2px;background:var(--amber);animation:ride 5.2s cubic-bezier(.6,0,.3,1) .5s 1 both}
+@keyframes ride{from{transform:translateY(4px)}to{transform:translateY(var(--ride,220px))}}
+.gate{display:flex;align-items:center;justify-content:center;padding:40px 28px;background:var(--canvas)}
+.gate form{width:100%;max-width:380px}
+.gate h2{font-size:30px;margin-bottom:6px}
+.gate .sub{color:var(--ink-2);margin-bottom:26px}
+.fld{display:block;margin-bottom:16px}
+.fld > span{display:block;font-weight:600;font-size:13.5px;margin-bottom:5px}
+.inp{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--line-2);border-radius:4px;background:#fff}
+.inp:hover{border-color:var(--ink-3)}
+.inp:focus{outline:none;border-color:var(--shaft);box-shadow:0 0 0 3px rgba(255,176,0,.45)}
+.msg{padding:10px 12px;border-radius:4px;font-size:14px;margin-bottom:14px}
+.msg.err{background:var(--stop-bg);color:#7E1E18;border-left:4px solid var(--stop)}
+.msg.note{background:var(--amber-bg);color:#5C3D00;border-left:4px solid var(--amber)}
+.msg.fine{background:var(--go-bg);color:#07553A;border-left:4px solid var(--go)}
+.gate .fine-print{margin-top:22px;color:var(--ink-3);font-size:13px}
+
+/* ---------- app shell ---------- */
+.bar{position:sticky;top:0;z-index:20;background:var(--shaft);color:#fff;display:flex;align-items:center;gap:18px;padding:0 24px;min-height:58px;flex-wrap:wrap}
+.bar nav{display:flex;gap:2px;margin-left:10px}
+.bar nav button{background:none;border:0;color:var(--shaft-ink);padding:18px 12px 15px;border-bottom:3px solid transparent;cursor:pointer;font-weight:600}
+.bar nav button[aria-current="page"]{color:#fff;border-bottom-color:var(--amber)}
+.bar .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:3px;background:var(--shaft-2);box-shadow:inset 0 0 0 1px var(--shaft-3);font-size:13px;color:#fff}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.dot.on{background:#3DDC97}.dot.amber{background:var(--amber)}
+.bar .who{color:var(--shaft-ink);font-size:13.5px}
+.bar .out{background:none;border:1px solid var(--shaft-3);color:#fff;border-radius:4px;padding:5px 10px;cursor:pointer}
+.simbar{background:var(--amber);color:#3D2800;text-align:center;font-weight:600;font-size:13.5px;padding:5px 12px}
+main{max-width:1320px;margin:0 auto;padding:26px 24px 120px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:32px;font-weight:700}
+.head p{color:var(--ink-2);max-width:62ch;margin-top:4px}
+.tally{display:flex;gap:26px}
+.tally div{font-size:13px;color:var(--ink-2)}
+.tally b{display:block;font-family:var(--display);font-size:24px;color:var(--ink);font-weight:600;line-height:1.1}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.panel > header{padding:16px 20px 0}
+.panel > header h2{font-size:20px}
+.panel > header p{color:var(--ink-2);font-size:14px;margin-top:2px}
+.panel .in{padding:16px 20px 20px}
+
+/* ---------- compose ---------- */
+.compose{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.left{display:grid;gap:20px}
+textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.samples{margin:10px 0 14px;font-size:13.5px;color:var(--ink-2)}
+.notes{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.notes li{padding-left:14px;border-left:3px solid var(--amber);color:var(--ink-2)}
+.group{border-top:1px solid var(--line);padding:16px 20px 18px}
+.group:first-of-type{border-top:0}
+.group h3{font-size:15px;font-family:var(--body);font-weight:700;margin-bottom:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:14px}
+.f label{display:block;font-weight:600;font-size:13.5px;margin-bottom:5px}
+.f .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-top:5px;font-size:12px;color:var(--ink-3);min-height:18px}
+.f .sapname{color:var(--ink-2);background:var(--canvas);padding:1px 5px;border-radius:2px}
+.f .src{white-space:nowrap}
+.f .src.text{color:var(--amber-deep);font-weight:600}
+.f .src.typed{color:var(--link);font-weight:600}
+.f .echo{font-size:13px;margin-top:3px;min-height:19px;color:var(--go);font-weight:600}
+.f .echo.unknown{color:var(--ink-3);font-weight:400}
+.f.bad .inp{border-color:var(--stop);background:#FFF9F8}
+.f.warn .inp{border-color:#C98A00}
+.f .problem{font-size:13px;color:var(--stop);margin-top:3px}
+.f.warn .problem{color:var(--amber-deep)}
+.inp.flash{animation:flash 1.4s ease-out 1}
+@keyframes flash{from{background:var(--amber-bg);box-shadow:0 0 0 3px rgba(255,176,0,.5)}to{background:#fff;box-shadow:none}}
+table.items{width:100%;border-collapse:collapse}
+table.items th{text-align:left;font-size:13px;font-weight:600;padding:0 8px 6px 0;color:var(--ink-2)}
+table.items th .sapname{font-weight:400;display:table;margin:3px 0 0;background:var(--canvas);padding:1px 5px;border-radius:2px}
+table.items td{padding:0 8px 8px 0;vertical-align:top}
+table.items td.n{width:28px;font-family:var(--display);font-size:17px;padding-top:9px;color:var(--ink-2)}
+table.items td.q{width:140px}
+table.items td.d{font-size:13.5px;padding-top:11px;color:var(--go);font-weight:600}
+table.items td.d.unknown{color:var(--ink-3);font-weight:400}
+table.items td.x{width:40px;padding-right:0}
+.icon-btn{width:38px;height:42px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;color:var(--ink-2)}
+.icon-btn:hover{border-color:var(--stop);color:var(--stop)}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.checks li:first-child{border-top:0}
+.checks b{font-weight:600}
+.checks small{display:block;color:var(--ink-2);font-size:13px}
+.checks .by{font-size:11.5px;color:var(--amber-deep);font-weight:600;margin-left:6px}
+.mark{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.mark svg{width:12px;height:12px}
+.mark.ok{background:var(--go-bg);color:var(--go)}
+.mark.warn{background:var(--amber-bg);color:var(--amber-deep)}
+.mark.error{background:var(--stop-bg);color:var(--stop)}
+.empty{color:var(--ink-3);font-size:14px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(255,255,255,.96);border-top:1px solid var(--line-2);backdrop-filter:blur(6px)}
+.dock .w{max-width:1320px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dock .state{margin-right:auto;font-size:14px;color:var(--ink-2)}
+.dock .state b{color:var(--ink)}
+
+/* ---------- run ---------- */
+.rungrid{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:20px;align-items:start}
+.indicator{display:flex;align-items:center;gap:14px;background:var(--shaft);color:#fff;border-radius:8px 8px 0 0;padding:14px 18px}
+.indicator .num{font-family:var(--display);font-size:40px;font-weight:700;line-height:1;color:var(--amber);min-width:1.1ch;font-variant-numeric:tabular-nums}
+.indicator .of{color:var(--shaft-ink);font-size:13px;line-height:1.3}
+.indicator .of b{display:block;color:#fff;font-size:15px}
+.indicator .clock{margin-left:auto;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.indicator.done .num{color:#3DDC97}.indicator.fail .num{color:#FF8A80}
+.shaft{position:relative;list-style:none;margin:0;padding:6px 16px 6px 56px;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+.shaft::before{content:"";position:absolute;left:18px;top:10px;bottom:10px;width:22px;border-radius:3px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--line)}
+.shaft .car{position:absolute;left:20px;top:0;width:18px;height:40px;border-radius:2px;background:var(--amber);transition:transform .7s cubic-bezier(.6,0,.3,1),background .3s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.shaft .car.done{background:var(--go)}.shaft .car.fail{background:var(--stop)}
+.shaft li{padding:13px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start}
+.shaft li:first-of-type{border-top:0}
+.shaft li .no{font-family:var(--display);font-size:19px;font-weight:600;color:var(--ink-3);line-height:1.25}
+.shaft li b{font-weight:600;display:block}
+.shaft li small{display:block;color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
+.shaft li .st{font-size:13px;color:var(--ink-3);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.shaft li.pending b{color:var(--ink-3)}.shaft li.pending small{color:var(--ink-3)}
+.shaft li.running .no{color:var(--ink)}
+.shaft li.pass .st{color:var(--go);font-weight:600}
+.shaft li.fail .st{color:var(--stop);font-weight:600}.shaft li.fail small{color:var(--stop)}
+.shaft li .thumb{margin-top:6px;border:0;background:none;padding:0;color:var(--link);cursor:pointer;font-size:13px}
+.shaft li .thumb:hover{text-decoration:underline}
+.sapwin{border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:#fff}
+.sapwin .tb{display:flex;align-items:center;gap:10px;background:var(--shaft-2);color:#fff;padding:8px 12px;font-size:13.5px}
+.sapwin .tb .ttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sapwin .tb .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amber);white-space:nowrap}
+.sapwin .tb .live i{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.sapwin .screen{background:#DDE3EA;min-height:240px;display:grid}
+.sapwin img{display:block;width:100%;height:auto;cursor:zoom-in}
+.sapwin .wait{place-self:center;color:var(--ink-2);padding:60px 20px;text-align:center}
+.mock{padding:18px 22px 0;font-size:13px;display:flex;flex-direction:column;min-height:330px;background:#F4F7FA}
+.mock h4{margin:0 0 12px;font:600 16px var(--body)}
+.mock .cmd{width:190px;border:1px solid #9FB0C0;background:#fff;padding:3px 8px;font-family:var(--code);margin-bottom:14px}
+.mock dl{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;margin:0}
+.mock dt{color:var(--ink-2)}.mock dd{margin:0}
+.mock dd span{display:inline-block;min-width:120px;border:1px solid #9FB0C0;background:#fff;padding:1px 7px;font-family:var(--code)}
+.mock .sbar{margin:auto -22px 0;padding:6px 22px;background:#E3E9EF;border-top:1px solid #C6D0DA;color:var(--ink-2)}
+.mock .ribbon{align-self:flex-start;background:var(--amber);color:#3D2800;font-weight:600;font-size:12px;padding:2px 8px;border-radius:2px;margin-bottom:12px}
+.hands{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+
+/* ---------- result ---------- */
+.verdict{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--go);border-radius:8px;padding:24px 26px;margin-bottom:20px}
+.verdict.fail{border-left-color:var(--stop)}.verdict.dry{border-left-color:var(--amber)}
+.verdict .seal{width:64px;height:64px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center}
+.verdict.fail .seal{background:var(--stop)}.verdict.dry .seal{background:var(--amber);color:#3D2800}
+.verdict .seal svg{width:32px;height:32px}
+.verdict .k{color:var(--ink-2);font-size:14px}
+.verdict .ordno{font-family:var(--display);font-size:clamp(34px,5vw,54px);font-weight:700;line-height:1;letter-spacing:.01em;margin:2px 0 6px}
+.verdict .acts{display:flex;flex-direction:column;gap:8px}
+.resgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+table.map{width:100%;border-collapse:collapse;font-size:14px}
+table.map th{text-align:left;font-size:12.5px;color:var(--ink-2);font-weight:600;padding:0 10px 6px 0;border-bottom:1px solid var(--line)}
+table.map td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.map tr:last-child td{border-bottom:0}
+table.map td.v{font-weight:600}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:4px}
+.facts div{font-size:13px;color:var(--ink-2)}
+.facts b{display:block;font-size:16px;color:var(--ink)}
+.steplist{list-style:none;margin:0;padding:0}
+.steplist li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.steplist li:first-child{border-top:0}
+.steplist small{display:block;color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
+.steplist .t{color:var(--ink-3);font-size:13px;white-space:nowrap}
+
+/* ---------- history ---------- */
+table.hist{width:100%;border-collapse:collapse;font-size:14px}
+table.hist th{text-align:left;font-size:12.5px;color:var(--ink-2);padding:12px 14px;border-bottom:1px solid var(--line-2);font-weight:600}
+table.hist td{padding:11px 14px;border-bottom:1px solid var(--line)}
+table.hist tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12.5px;font-weight:600}
+.tag.pass{background:var(--go-bg);color:#07553A}.tag.fail{background:var(--stop-bg);color:#7E1E18}.tag.dry{background:var(--amber-bg);color:#5C3D00}
+.scroll{overflow-x:auto}
+
+/* ---------- dialogs ---------- */
+dialog{border:0;border-radius:8px;padding:0;max-width:calc(100vw - 32px);box-shadow:0 24px 70px rgba(15,24,33,.38)}
+dialog::backdrop{background:rgba(15,24,33,.6)}
+#dlgStart{width:480px}
+#dlgStart header{background:var(--shaft);color:#fff;padding:18px 22px}
+#dlgStart header h2{font-size:22px}
+#dlgStart header p{color:var(--shaft-ink);font-size:14px;margin-top:3px}
+#dlgStart .in{padding:20px 22px 22px}
+.two{display:grid;grid-template-columns:1.3fr .7fr;gap:14px}
+.opt{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;margin:10px 0;font-size:14px}
+.opt input{width:18px;height:18px;margin-top:2px;accent-color:var(--shaft)}
+.opt small{display:block;color:var(--ink-2);font-size:13px}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#dlgShot{width:min(1280px,calc(100vw - 32px));background:var(--shaft)}
+#dlgShot img{display:block;width:100%}
+#dlgShot .cap{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:8px 12px;font-size:13.5px}
+#dlgShot .cap button{background:none;border:1px solid var(--shaft-3);color:#fff;border-radius:4px;padding:4px 10px;cursor:pointer}
+
+@media (max-width:1040px){
+  #login{grid-template-columns:1fr}.pitch{padding:32px 24px}.route{display:none}
+  .compose,.rungrid,.resgrid{grid-template-columns:1fr}
+  .grid4{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}.grid3 .f:last-child{grid-column:1/-1}
+  .verdict{grid-template-columns:auto 1fr}.verdict .acts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
+  main{padding:18px 16px 130px}.bar{padding:0 16px;gap:8px}.head h1{font-size:26px}
+  .dock .w{padding:10px 16px}
+}
+@media (max-width:560px){
+  .bar .who,.tally{display:none}.two{grid-template-columns:1fr}
+  table.items td.d{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+/* ===== Desk theme: navy shell, blue actions, soft rounded cards ===== */
+:root{
+  --canvas:#EDF2F9; --panel:#FFFFFF; --line:#DCE4EF; --line-2:#C3CFDF; --hover:#F3F7FC;
+  --ink:#0E1B2E; --ink-2:#47576D; --ink-3:#7A8799;
+  --shaft:#0A1E3C; --shaft-2:#12305B; --shaft-3:#1D3F70; --shaft-ink:#B5C5DC;
+  --brand:#1466E0; --brand-2:#0A55C4; --brand-bg:#E6EFFC; --violet:#6A3DE0; --violet-bg:#EEE8FD;
+  --go:#138A55; --go-bg:#E2F4EA; --orange:#C9480B; --link:#0F5FCF; --blue-bg:#E6EFFC;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --tap:44px; --railw:92px; --barh:64px; --r:16px;
+  --lift:0 1px 2px rgba(14,40,80,.05),0 8px 28px rgba(14,40,80,.07);
+}
+@media (pointer:coarse){:root{--tap:48px}}
+body{background:var(--canvas)}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+:focus-visible{outline:3px solid rgba(20,102,224,.55);outline-offset:2px}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* buttons and inputs */
+.btn{border-radius:10px;min-height:var(--tap);border-color:var(--line-2);font-weight:600}
+.btn:hover{border-color:var(--brand);color:var(--brand-2)}
+.btn.primary{background:linear-gradient(180deg,#123D7C,#0A2A5C);border-color:#0A2A5C;color:#fff;box-shadow:0 4px 14px rgba(10,42,92,.28)}
+.btn.primary:hover{color:#fff;filter:brightness(1.08)}
+.btn.go{background:linear-gradient(180deg,#2378F2,#0F5FD6);border-color:#0F5FD6;color:#fff;box-shadow:0 6px 18px rgba(20,102,224,.32)}
+.btn.go:hover{color:#fff;filter:brightness(1.06)}
+.btn.quiet{color:var(--link)}
+.btn.small{min-height:36px;border-radius:9px}
+.inp{border-radius:10px;min-height:46px;border-color:var(--line-2);padding:8px 12px}
+.inp:hover{border-color:#9FB2CB}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(20,102,224,.16)}
+.code{font-family:var(--body);font-size:11.5px;font-weight:600;letter-spacing:.01em;background:#EDF1F7;color:#4E5D72;padding:3px 10px;border-radius:999px}
+.msg{border-radius:12px}
+.msg.note{background:#FFF6E0;border-left:0;box-shadow:inset 0 0 0 1px #F5DFA6}
+.msg.err{border-left:0;box-shadow:inset 0 0 0 1px #F2C4BF}
+.msg.fine{border-left:0;box-shadow:inset 0 0 0 1px #BFE5D0}
+.lamp{background:#FFC53D;box-shadow:0 0 0 3px rgba(255,197,61,.28)}
+
+/* top bar */
+.bar{min-height:var(--barh);padding:0 22px 0 0;gap:0;background:var(--shaft);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+.bar .brand{width:auto;min-width:calc(var(--railw) + 150px);padding-left:22px;gap:12px;font-size:19px !important;font-weight:700;letter-spacing:-.01em;color:#fff;text-decoration:none}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2D82FF,#0A4FB8);display:grid;place-items:center;box-shadow:0 4px 12px rgba(20,102,224,.45)}
+.logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bar .tabs{display:flex;align-self:stretch;gap:4px;margin-left:0;overflow:visible}
+.bar .tabs a,.bar .tabs button{border-bottom:0 !important;display:flex;align-items:center;gap:9px;padding:0 22px;color:var(--shaft-ink);font-weight:600;text-decoration:none;border:0;background:none;cursor:pointer;border-radius:14px 14px 0 0;position:relative;font-size:15px}
+.bar .tabs a:hover,.bar .tabs button:hover{color:#fff}
+.bar .tabs [aria-current="page"]{color:#fff;background:linear-gradient(180deg,#1F6FEA,#1458C4)}
+.bar .tabs [aria-current="page"]::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:#7DB6FF;box-shadow:0 0 12px 2px rgba(125,182,255,.8)}
+.bar .right{gap:0;padding:0}
+.bar .right > *{padding:0 16px}
+.bar .right > * + *{border-left:1px solid var(--shaft-3)}
+.pill{background:none;box-shadow:none;padding:0 16px;font-size:14px;font-weight:600;border-radius:0}
+.dot{width:10px;height:10px}
+.dot.on{background:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+.dot.amber{background:#FBBF24;box-shadow:0 0 0 3px rgba(251,191,36,.2)}
+.avatarbox{display:flex;align-items:center;gap:10px}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2D82FF,#1458C4);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;letter-spacing:.02em;box-shadow:0 0 0 3px rgba(45,130,255,.25)}
+.who{color:var(--shaft-ink);font-size:13.5px}
+.out{border:0 !important;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#fff;background:none;min-height:40px;cursor:pointer}
+.out:hover{color:#9CC7FF}
+
+/* side rail */
+.rail{position:fixed;left:0;top:calc(var(--barh) + var(--simh,0px));bottom:0;width:var(--railw);background:linear-gradient(180deg,#0D2A55 0%,#0A1E3C 60%,#081830 100%);z-index:18;padding:14px 8px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.rail a,.rail button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;color:var(--shaft-ink);text-decoration:none;font-size:12.5px;font-weight:600;border:0;background:none;cursor:pointer;width:100%;text-align:center;line-height:1.2}
+.rail .ic{width:26px;height:26px}
+.rail a:hover,.rail button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.rail [aria-current="page"]{color:#fff;background:linear-gradient(160deg,#2378F2,#1356C0);box-shadow:0 8px 20px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18)}
+.rail .sep{flex:1}
+#app > main,#app > .shell{margin-left:var(--railw)}
+main{max-width:1500px;padding:22px 26px 130px}
+.simbar{position:sticky;top:0;z-index:22}
+.bar{top:var(--simh,0px)}
+.dot{display:inline-block;border-radius:50%;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px}
+.nextp .row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:24px 24px 0 0;margin:-6px -6px 0;padding:30px 34px 96px;background:linear-gradient(112deg,#F4F8FE 0%,#E3EDFB 42%,#C9DCF6 72%,#AFCBF0 100%);isolation:isolate}
+.hero::before{content:"";position:absolute;inset:auto -10% -60% 30%;height:120%;background:radial-gradient(closest-side,rgba(255,255,255,.75),transparent);z-index:-1}
+.hero .sky{position:absolute;right:0;bottom:0;height:100%;width:min(62%,780px);z-index:-1;opacity:.95}
+.hero-row{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.hero-ic{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#3B8CFF,#1156C7 70%);box-shadow:0 14px 30px rgba(17,86,199,.35),inset 0 2px 0 rgba(255,255,255,.25);color:#fff}
+.hero-ic .ic{width:46px;height:46px;stroke-width:1.7}
+.hero h1{font-size:clamp(30px,3.2vw,42px);font-weight:800;color:var(--ink)}
+.hero p{color:var(--ink-2);max-width:62ch;margin-top:8px;font-size:16px}
+.hero .tx{min-width:0;flex:1}
+.stats{margin-left:auto;display:flex;background:rgba(255,255,255,.92);border-radius:18px;box-shadow:var(--lift);padding:16px 6px;backdrop-filter:blur(8px)}
+.stats > div{padding:0 22px;text-align:center;min-width:120px}
+.stats > div + div{border-left:1px solid var(--line)}
+.stats .ic{width:24px;height:24px;color:var(--brand);margin:0 auto 6px;display:block}
+.stats b{display:block;font-family:var(--display);font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.stats span{font-size:13px;color:var(--ink-2)}
+.below{position:relative;margin-top:-64px;padding:0 6px}
+
+/* cards */
+.panel{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--lift)}
+.panel > header{padding:20px 22px 4px}
+.ph{display:flex;gap:16px;align-items:center}
+.pic{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 25%,#3B8CFF,#1156C7 70%);box-shadow:0 8px 18px rgba(17,86,199,.28)}
+.pic.violet{background:radial-gradient(circle at 30% 25%,#8F6BFF,#5B2FD6 70%);box-shadow:0 8px 18px rgba(91,47,214,.28)}
+.pic.green{background:radial-gradient(circle at 30% 25%,#34C17E,#0F8A51 70%);box-shadow:0 8px 18px rgba(15,138,81,.25)}
+.pic .ic{width:26px;height:26px}
+.panel > header h2{font-size:21px}
+.panel > header p{font-size:14.5px;margin-top:3px}
+.panel .in{padding:16px 22px 22px}
+
+/* dock */
+#btnStart::before,.btn.go.play::before{content:"";width:11px;height:13px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.dock{background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(14,40,80,.08);left:var(--railw)}
+.dock .state{display:flex;align-items:center;gap:10px}
+.dock .state .ok{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+.dock .state .ok .ic{width:15px;height:15px;stroke-width:2.6}
+
+/* dialogs */
+dialog{border-radius:20px !important;box-shadow:0 30px 80px rgba(10,30,60,.35) !important;border:0 !important}
+
+/* login */
+.pitch{background:radial-gradient(120% 90% at 0% 0%,#163E7A 0%,#0A1E3C 55%,#071528 100%)}
+.pitch .brand{font-size:21px}
+.pitch h1{font-weight:800;letter-spacing:-.02em}
+
+@media (max-width:1100px){.stats{margin-left:0}}
+@media (max-width:900px){
+  :root{--railw:0px}
+  .rail{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:6px;gap:2px;overflow-x:auto;border-top:1px solid var(--shaft-3)}
+  .rail a,.rail button{min-width:76px;padding:8px 4px;font-size:11.5px}
+  .rail .sep{display:none}
+  .bar{flex-wrap:nowrap}.bar .brand{min-width:0;padding-left:14px}.bar .pill,.bar .who{display:none}.bar .right{margin-left:auto}.bar .right > *{padding:0 10px}
+  .hero-ic{display:none}
+  .bar .tabs{display:none}
+  .dock{bottom:68px}
+  main{padding-bottom:200px}
+  .hero{padding:22px 20px 80px}
+  .hero-ic{width:64px;height:64px}.hero-ic .ic{width:32px;height:32px}
+  .stats{width:100%;justify-content:space-between}.stats > div{min-width:0;padding:0 10px;flex:1}
+}
+
+/* order desk */
+.group{margin:0 18px 14px;border:1px solid var(--line);border-radius:14px;background:#F8FAFE;padding:14px 16px 16px}
+.group:first-of-type{border-top:1px solid var(--line)}
+.group h3{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:16.5px;font-weight:700;margin-bottom:14px}
+.group h3 .ic{width:22px;height:22px;color:var(--brand)}
+.f label{font-size:14px;font-weight:700;color:var(--ink)}
+.f .meta{align-items:center;margin-top:7px}
+.f .sapname,.items .sapname{font-family:var(--body);font-size:11.5px;font-weight:600;background:#EDF1F7;color:#4E5D72;padding:3px 10px;border-radius:999px}
+.items .sapname{margin-left:8px}
+.f .src.text{color:var(--orange)}
+.f .echo{color:var(--go);text-transform:uppercase;font-size:12.5px;letter-spacing:.01em}
+.notes{background:var(--go-bg);border:1px solid #BFE3CF;border-radius:14px;padding:12px 14px 12px 46px;position:relative;gap:4px}
+.notes:empty{display:none}
+.notes::before{content:"";position:absolute;left:14px;top:13px;width:22px;height:22px;border-radius:50%;background:var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+.notes li{border-left:0;padding-left:0;color:#14492F}
+.extractbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--brand-bg);border:1px solid #CFE0F8;border-radius:14px;padding:10px}
+.extractbar .empty{font-size:13.5px;color:var(--ink-2)}
+.samples{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.samples .btn.quiet{background:var(--brand-bg);border-radius:999px;min-height:32px;padding:0 14px;font-weight:600;border:0}
+.samples .btn.quiet:hover{text-decoration:none;background:#D6E6FB}
+#reqText{border-radius:14px;min-height:170px;padding:14px 16px;font-size:15.5px}
+.head h1{font-size:34px;font-weight:800}
+.head .stats{margin-left:auto}
+.indicator{border-radius:var(--r) var(--r) 0 0;background:linear-gradient(135deg,#123D7C,#0A1E3C)}
+.indicator .num{color:#7DB6FF}
+.shaft{border-radius:0 0 var(--r) var(--r);box-shadow:var(--lift)}
+.shaft .car,.route .car{background:var(--brand)}
+.sapwin{border-radius:var(--r);box-shadow:var(--lift);border-color:var(--line)}
+.sapwin .tb{background:var(--shaft)}
+.verdict{border-radius:var(--r);box-shadow:var(--lift)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-rec" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-bulk" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></symbol>
+  <symbol id="i-prove" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-tpl" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L22 7H6"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7.5L12 12l8.7-4.5M12 22V12"/></symbol>
+  <symbol id="i-deal" viewBox="0 0 24 24"><path d="M4 7h11a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h11"/><path d="M17 4l3 3-3 3M7 16l-3 3 3 3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4L13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M3 9v6l9 5 9-5V9"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+</svg>
+
+<!-- ============================ sign-in ============================ -->
+<div id="login" hidden>
+  <section class="pitch">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L22 7H6"/></svg></span>Order Desk</div>
+    <div>
+      <h1>Customer request in. SAP sales order out.</h1>
+      <p class="lede" style="margin-top:18px">Paste the request, check what the assistant understood, and press start. The order is typed into SAP for you while you watch every screen.</p>
+    </div>
+    <ol class="route" id="route">
+      <i class="car" aria-hidden="true"></i>
+      <li><b>1</b><div><span>Describe the order</span><small>Paste the customer's email or fill the fields yourself</small></div></li>
+      <li><b>2</b><div><span>Check it before SAP does</span><small>Customer, material, PO and quantities are verified up front</small></div></li>
+      <li><b>3</b><div><span>Sign in to SAP</span><small>Your SAP password is typed for each run and never stored</small></div></li>
+      <li><b>4</b><div><span>Watch the order being created</span><small>Every step and the live SAP screen, side by side</small></div></li>
+      <li><b>5</b><div><span>Get the order number</span><small>Read back from SAP in VA03, with screenshots as evidence</small></div></li>
+    </ol>
+  </section>
+  <section class="gate">
+    <form id="loginForm" autocomplete="on">
+      <h2>Sign in</h2>
+      <p class="sub">Use your Order Desk account. Your SAP sign-in comes later, when you start an order.</p>
+      <div class="msg err" id="loginErr" hidden role="alert"></div>
+      <label class="fld"><span>User name</span><input class="inp" id="lUser" name="username" autocomplete="username" required></label>
+      <label class="fld"><span>Password</span><input class="inp" id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" style="width:100%" id="lBtn">Sign in</button>
+      <p class="fine-print">Runs on this PC only. Nothing is reachable from the network.</p>
+    </form>
+  </section>
+</div>
+
+<!-- ============================ app ============================ -->
+<div id="app" hidden>
+  <div class="simbar" id="simbar" hidden>Simulation mode. SAP is not connected and no order is created.</div>
+  <header class="bar">
+    <a class="brand" href="/"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L22 7H6"/></svg></span>Order Desk</a>
+    <nav class="tabs" aria-label="Main">
+      <button id="navNew" aria-current="page"><svg class="ic"><use href="#i-cart"/></svg>New order</button>
+      <button id="navHist"><svg class="ic"><use href="#i-hist"/></svg>History</button>
+    </nav>
+    <div class="right">
+      <span class="pill" id="pillSys"><i class="dot on"></i><span></span></span>
+      <span class="pill" id="pillAi"><i class="dot"></i><span></span></span>
+      <span class="avatarbox"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="who" id="who"></span></span>
+      <button class="out" id="btnOut"><svg class="ic"><use href="#i-out"/></svg>Sign out</button>
+    </div>
+  </header>
+  <nav class="rail" aria-label="Sections">
+    <button type="button" id="railNew" aria-current="page"><svg class="ic"><use href="#i-cart"/></svg>New order</button>
+    <button type="button" id="railHist"><svg class="ic"><use href="#i-hist"/></svg>History</button>
+    <span class="sep"></span>
+    <button type="button" id="railHelp"><svg class="ic"><use href="#i-help"/></svg>Help</button>
+  </nav>
+
+  <main>
+    <!-- compose -->
+    <section id="vCompose">
+      <div class="hero"><svg class="sky" viewBox="0 0 780 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E9FE0"/><stop offset="1" stop-color="#2F64B5"/></linearGradient>
+    <linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C7F0"/><stop offset="1" stop-color="#5F8FD3"/></linearGradient>
+    <pattern id="win" width="12" height="14" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="7" height="9" fill="#D9E7FA" opacity=".55"/></pattern>
+  </defs>
+  <path d="M0 260 C 160 200, 340 230, 780 150 L780 260Z" fill="#FFFFFF" opacity=".35"/>
+  <g opacity=".55"><rect x="300" y="120" width="70" height="140" fill="url(#skyB)"/><rect x="300" y="120" width="70" height="140" fill="url(#win)"/><rect x="690" y="70" width="90" height="190" fill="url(#skyB)"/><rect x="690" y="70" width="90" height="190" fill="url(#win)"/></g>
+  <g opacity=".85"><path d="M400 260V70l60-28 60 28v190z" fill="url(#skyA)"/><path d="M400 260V70l60-28 60 28v190z" fill="url(#win)"/>
+  <rect x="540" y="30" width="80" height="230" fill="url(#skyA)"/><rect x="540" y="30" width="80" height="230" fill="url(#win)"/><rect x="574" y="8" width="12" height="24" fill="#2F64B5"/>
+  <rect x="630" y="110" width="56" height="150" fill="url(#skyA)"/><rect x="630" y="110" width="56" height="150" fill="url(#win)"/></g>
+  <path d="M260 260 C 420 228, 600 236, 780 214 L780 260Z" fill="#F4F8FE" opacity=".9"/>
+</svg>
+
+        <div class="hero-row">
+          <div class="hero-ic"><svg class="ic"><use href="#i-cart"/></svg></div>
+          <div class="tx"><h1>New sales order</h1><p>Describe what the customer needs or fill the fields. Every field shows the SAP field it is written to.</p></div>
+          <div class="stats" id="tally"></div>
+        </div>
+      </div>
+      <div class="below">
+      <div class="compose">
+        <div class="left">
+          <div class="panel">
+            <header class="ph"><span class="pic"><svg class="ic"><use href="#i-doc"/></svg></span><div><h2>The request, in words</h2><p>An email, a phone note, a PO text. Names of known customers and parts are understood.</p></div></header>
+            <div class="in">
+              <textarea class="inp" id="reqText" aria-label="Customer request" placeholder="Example: Lewray Investments needs 4 guide shoes I14 BFK 16, their PO is LW-PO-45871."></textarea>
+              <div class="samples">Try an example:
+                <button class="btn quiet" type="button" data-sample="0">customer email</button>
+                <button class="btn quiet" type="button" data-sample="1">short note</button>
+              </div>
+              <div class="extractbar">
+                <button class="btn primary" id="btnExtract" type="button"><i class="lamp"></i>Fill the order from this text</button>
+                <span class="empty" id="extractBy"></span>
+              </div>
+              <ul class="notes" id="notes"></ul>
+            </div>
+          </div>
+          <div class="panel">
+            <header class="ph"><span class="pic green"><svg class="ic"><use href="#i-prove"/></svg></span><div><h2>Pre-flight check</h2><p id="checkSub">Run the check to verify the order before SAP sees it.</p></div></header>
+            <div class="in"><ul class="checks" id="checks"></ul><p class="empty" id="checksEmpty">Not checked yet.</p></div>
+          </div>
+        </div>
+        <div class="panel" id="formPanel">
+          <header class="ph"><span class="pic violet"><svg class="ic"><use href="#i-list"/></svg></span><div><h2>Order details</h2><p>Transaction VA01, create sales order</p></div></header>
+          <div id="formBody" style="padding-top:14px"></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- run -->
+    <section id="vRun" hidden>
+      <div class="head">
+        <div><h1 id="runTitle">Creating the sales order in SAP</h1><p id="runSub"></p></div>
+      </div>
+      <div class="msg note hands" id="hands"><span>Hands off the keyboard and mouse while the order is typed. A click into another window interrupts the typing.</span></div>
+      <div class="rungrid">
+        <div>
+          <div class="indicator" id="indicator">
+            <span class="num" id="indNum">1</span>
+            <span class="of"><b id="indName"></b><span id="indOf"></span></span>
+            <span class="clock" id="clock">0:00</span>
+          </div>
+          <ol class="shaft" id="shaft"></ol>
+        </div>
+        <div class="sapwin">
+          <div class="tb"><span class="ttl" id="sapTitle">SAP</span><span class="live" id="liveTag"><i></i>Live</span></div>
+          <div class="screen" id="sapScreen"><p class="wait">Waiting for the SAP window</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- result -->
+    <section id="vResult" hidden></section>
+
+    <!-- history -->
+    <section id="vHist" hidden>
+      <div class="head">
+        <div><h1>History</h1><p>Every run started from this PC, newest first.</p></div>
+        <div class="stats" id="tallyH"></div>
+      </div>
+      <div class="panel scroll"><table class="hist" id="histTable"></table></div>
+    </section>
+  </main>
+
+  <div class="dock" id="dock">
+    <div class="w">
+      <span class="state"><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span><span id="dockState">Fill the order, then check it.</span></span>
+      <button class="btn" id="btnCheck" type="button">Check the order</button>
+      <button class="btn go" id="btnStart" type="button">Start the process</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAP sign-in dialog -->
+<dialog id="dlgStart" aria-labelledby="dsTitle">
+  <form id="startForm" method="dialog" autocomplete="off">
+    <header><h2 id="dsTitle">Step 1: sign in to SAP</h2><p>The process starts as soon as SAP accepts your password.</p></header>
+    <div class="in">
+      <div class="msg err" id="startErr" hidden role="alert"></div>
+      <div class="two">
+        <label class="fld"><span>System</span><select class="inp" id="sSid"></select></label>
+        <label class="fld"><span>Client</span><input class="inp" id="sClient" inputmode="numeric" maxlength="3" required></label>
+      </div>
+      <label class="fld"><span>SAP user</span><input class="inp" id="sUser" maxlength="12" required autocomplete="off"></label>
+      <label class="fld"><span>SAP password</span><input class="inp" id="sPass" type="password" required autocomplete="off"></label>
+      <p class="empty" style="font-size:13px;margin-top:-6px">Used once for the logon and then forgotten. Several wrong passwords lock the SAP user.</p>
+      <label class="opt"><input type="checkbox" id="oSide"><span>Show SAP next to this window<small>Places this app on the left and SAP on the right, so you see both.</small></span></label>
+      <label class="opt"><input type="checkbox" id="oDry"><span>Trial run<small>Fills the order in SAP but does not save it.</small></span></label>
+      <label class="opt" id="oAiWrap" hidden><input type="checkbox" id="oAi"><span>Let Claude read the final SAP screen<small>Sends one screenshot with order data to the Claude API. Tick only if your company allows it.</small></span></label>
+      <div class="foot">
+        <button class="btn" type="button" id="sCancel">Cancel</button>
+        <button class="btn go" id="sGo">Sign in and start</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgHelp" aria-labelledby="hpTitle"><div style="padding:24px 26px;max-width:580px">
+  <h2 id="hpTitle" style="font-size:22px;margin-bottom:10px">How Order Desk works</h2>
+  <ol style="margin:0 0 14px;padding-left:20px;display:grid;gap:8px;color:var(--ink-2)">
+    <li>Paste the customer's request and click <b>Fill the order from this text</b>, or type the fields. Each field shows the SAP field it is written to.</li>
+    <li><b>Check the order</b>: customer, material, PO number and quantities are verified before SAP sees them.</li>
+    <li><b>Start the process</b>, type your SAP password (used once, never stored) and keep hands off the keyboard while VA01 is typed.</li>
+    <li>The order number is read back in VA03, with a screenshot of every step as evidence in History.</li>
+  </ol>
+  <p class="empty">Only SAP DE1 is used.</p>
+  <div style="text-align:right;margin-top:16px"><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Close</button></div></div></dialog>
+<dialog id="dlgShot" aria-label="SAP screenshot">
+  <div class="cap"><span id="shotCap"></span><button type="button" id="shotClose">Close</button></div>
+  <img id="shotImg" alt="SAP screenshot">
+</dialog>
+
+<script>
+"use strict";
+var B = null;                       // boot data from the server
+var S = {order:{}, items:[], src:{}, checked:false, counts:null, issues:[], poll:null, lastSeq:-1, view:"compose"};
+var SAMPLES = [
+  "Hi team,\n\nplease supply 4 pcs of the guide shoe I14 BFK 16 for our Sandton tower site.\nOur purchase order number is LW-PO-45871. Delivery to our usual Johannesburg address.\n\nRegards,\nThandi Mokoena\nLewray Investments Pty Ltd",
+  "Customer 1046414, PO 4500012345, 2 x 582813"
+];
+var ICON = {
+  ok:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5.5"/></svg>',
+  warn:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2.5v4.5M6 9.4v.2"/></svg>',
+  error:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>',
+  big_ok:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17l6 6 12-14"/></svg>',
+  big_fail:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M9 9l14 14M23 9L9 23"/></svg>',
+  big_dry:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M16 8v10M16 23.5v.5"/></svg>'
+};
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function show(el, on){el.hidden = !on;}
+function mmss(sec){sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ":" + ("0" + (sec % 60)).slice(-2);}
+function dur(sec){sec = Math.round(sec); if (sec < 60) return sec + " s"; return Math.floor(sec/60) + " min " + (sec % 60) + " s";}
+
+function api(path, body){
+  var opt = {credentials:"same-origin", headers:{}};
+  if (body !== undefined){opt.method = "POST"; opt.headers = {"Content-Type":"application/json","X-Desk":"1"}; opt.body = JSON.stringify(body);}
+  return fetch(path, opt).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(j){
+      if (r.status === 401 && path !== "/api/login"){location.reload();}
+      if (!r.ok){throw new Error(j.error || ("Request failed (" + r.status + ")"));}
+      return j;
+    });
+  });
+}
+
+/* ------------------------------ boot and sign-in ------------------------------ */
+function boot(){
+  api("/api/me").then(function(d){
+    if (!d.authenticated){show($("login"), true); show($("app"), false); $("lUser").focus(); placeCar(); return;}
+    B = d; show($("login"), false); show($("app"), true); initApp();
+  });
+}
+function placeCar(){
+  var r = $("route"), last = r.querySelector("li:last-child");
+  if (last){r.style.setProperty("--ride", (last.offsetTop + 6) + "px");}
+}
+$("loginForm").addEventListener("submit", function(e){
+  e.preventDefault(); show($("loginErr"), false); $("lBtn").disabled = true;
+  api("/api/login", {user:$("lUser").value, password:$("lPass").value}).then(function(){
+    $("lPass").value = ""; boot();
+  }).catch(function(err){
+    $("loginErr").textContent = err.message; show($("loginErr"), true); $("lPass").value = ""; $("lPass").focus();
+  }).then(function(){$("lBtn").disabled = false;});
+});
+$("btnOut").addEventListener("click", function(){api("/api/logout", {}).then(function(){location.reload();});});
+
+function initApp(){
+  show($("simbar"), B.simulated);
+  document.documentElement.style.setProperty("--simh", B.simulated ? $("simbar").offsetHeight + "px" : "0px");
+  var sys = B.systems.filter(function(s){return !s.blocked;})[0] || B.systems[0];
+  $("pillSys").querySelector("span").textContent = sys.sid + " " + sys.role + ", client " + sys.client;
+  $("pillAi").querySelector("i").className = "dot " + (B.ai.enabled ? "on" : "amber");
+  $("pillAi").querySelector("span").textContent = B.ai.enabled ? "Assistant: Claude" : "Assistant: built-in rules";
+  $("pillAi").title = B.ai.enabled ? "Claude reads the request and reviews the order (" + B.ai.model + ")" : "No Claude API key is set on this PC. The built-in assistant works with fixed rules.";
+  $("who").textContent = B.user.display;
+  $("avatar").textContent = (B.user.display || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(function(w){return w.charAt(0).toUpperCase();}).join("");
+  // order type and sales area start from the proven defaults; the customer always comes from the request or is typed
+  S.order = Object.assign({}, B.defaults); S.order.po_number = ""; S.order.sold_to = ""; S.order.ship_to = "";
+  S.items = [{material:"", quantity:""}];
+  B.fields.forEach(function(f){S.src[f.key] = S.order[f.key] ? "default" : "";});
+  renderForm(); renderTally(B.stats);
+  api("/api/status").then(function(st){
+    if (st.state === "running"){go("run"); startPolling();}
+  });
+}
+function renderTally(st){
+  var html = '<div><svg class="ic"><use href="#i-cart"/></svg><b>' + (st.orders || 0) + "</b><span>orders created</span></div>" +
+    '<div><svg class="ic"><use href="#i-clock"/></svg><b>' + (st.orders ? dur(st.avg_seconds) : "-") + "</b><span>average run</span></div>" +
+    "<div title='Compared with about " + st.manual_minutes + " minutes of manual entry per order (setting manual_minutes)'><svg class=\"ic\"><use href=\"#i-bolt\"/></svg><b>" + (st.saved_minutes || 0) + " min</b><span>typing saved</span></div>";
+  $("tally").innerHTML = html; $("tallyH").innerHTML = html;
+}
+
+/* ------------------------------ views ------------------------------ */
+function go(view){
+  S.view = view;
+  show($("vCompose"), view === "compose"); show($("vRun"), view === "run");
+  show($("vResult"), view === "result"); show($("vHist"), view === "history");
+  show($("dock"), view === "compose");
+  $("navNew").setAttribute("aria-current", view === "history" ? "false" : "page");
+  $("navHist").setAttribute("aria-current", view === "history" ? "page" : "false");
+  $("railNew").setAttribute("aria-current", view === "history" ? "false" : "page");
+  $("railHist").setAttribute("aria-current", view === "history" ? "page" : "false");
+  window.scrollTo(0, 0);
+}
+$("navNew").addEventListener("click", function(){
+  api("/api/status").then(function(st){go(st.state === "running" ? "run" : "compose");});
+});
+$("navHist").addEventListener("click", function(){loadHistory(); go("history");});
+$("railNew").addEventListener("click", function(){$("navNew").click();});
+$("railHist").addEventListener("click", function(){$("navHist").click();});
+$("railHelp").addEventListener("click", function(){$("dlgHelp").showModal();});
+
+/* ------------------------------ order form ------------------------------ */
+function md(kind, id){
+  var rows = (B.master_data[kind] || []);
+  for (var i = 0; i < rows.length; i++){if (String(rows[i].id).toUpperCase() === String(id).toUpperCase()) return rows[i];}
+  return null;
+}
+function echoFor(key, val){
+  if (!val) return "";
+  if (key === "sold_to" || key === "ship_to"){var c = md("customers", val); return c ? c.name + (c.city ? ", " + c.city : "") : null;}
+  if (key === "order_type"){var o = md("order_types", val); return o ? o.name : null;}
+  return "";
+}
+function srcLabel(s){return s === "text" ? "from the request" : s === "typed" ? "typed" : s === "default" ? "default" : "";}
+function fieldHtml(f){
+  return '<div class="f" id="f_' + f.key + '"><label for="i_' + f.key + '">' + esc(f.label) + (f.required ? "" : " (optional)") + '</label>' +
+    '<input class="inp" id="i_' + f.key + '" data-key="' + f.key + '" maxlength="' + f.max + '" autocomplete="off" spellcheck="false" title="' + esc(f.help) + '">' +
+    '<div class="echo" data-echo></div><div class="problem" data-problem></div>' +
+    '<div class="meta"><span class="sapname" title="Written to this SAP field on: ' + esc(f.screen) + '">' + f.sap + '</span><span class="src" data-src></span></div></div>';
+}
+function renderForm(){
+  var area = B.fields.filter(function(f){return f.group === "area";});
+  var partner = B.fields.filter(function(f){return f.group === "partner";});
+  $("formBody").innerHTML =
+    '<div class="group"><h3><svg class="ic"><use href="#i-box"/></svg>Order type and sales area</h3><div class="grid4">' + area.map(fieldHtml).join("") + '</div></div>' +
+    '<div class="group"><h3><svg class="ic"><use href="#i-people"/></svg>Customer and reference</h3><div class="grid3">' + partner.map(fieldHtml).join("") + '</div></div>' +
+    '<div class="group" id="f_items"><h3><svg class="ic"><use href="#i-cart"/></svg>Items</h3><table class="items"><thead><tr><th></th>' +
+    '<th>Material<span class="sapname">' + B.item_fields[0].sap + '</span></th><th>Quantity<span class="sapname">' + B.item_fields[1].sap + '</span></th><th>Recognised as</th><th></th></tr></thead>' +
+    '<tbody id="itemRows"></tbody></table><div class="problem" data-problem style="color:var(--stop);font-size:13px"></div>' +
+    '<button class="btn" type="button" id="btnAdd" style="margin-top:4px">Add an item</button></div>';
+  B.fields.forEach(function(f){
+    var inp = $("i_" + f.key); inp.value = S.order[f.key] || "";
+    inp.addEventListener("input", function(){
+      S.order[f.key] = inp.value.trim(); S.src[f.key] = inp.value.trim() ? "typed" : ""; paintField(f.key); stale();
+    });
+    paintField(f.key);
+  });
+  $("btnAdd").addEventListener("click", function(){
+    if (S.items.length >= B.max_items) return;
+    S.items.push({material:"", quantity:""}); renderItems(); stale();
+    var rows = $("itemRows").querySelectorAll("input[data-k=material]"); rows[rows.length - 1].focus();
+  });
+  renderItems();
+}
+function paintField(key){
+  var box = $("f_" + key), e = echoFor(key, S.order[key]);
+  var echo = box.querySelector("[data-echo]");
+  echo.textContent = e === null ? "Not in the verified list" : e; echo.className = "echo" + (e === null ? " unknown" : "");
+  var src = box.querySelector("[data-src]"); src.textContent = srcLabel(S.src[key]); src.className = "src " + (S.src[key] || "");
+}
+function renderItems(){
+  $("itemRows").innerHTML = S.items.map(function(it, n){
+    return '<tr id="f_item' + (n + 1) + '"><td class="n">' + (n + 1) + '</td>' +
+      '<td><input class="inp" data-n="' + n + '" data-k="material" maxlength="18" value="' + esc(it.material) + '" aria-label="Material of item ' + (n + 1) + '" autocomplete="off" spellcheck="false"><div class="problem" data-problem style="font-size:13px;color:var(--stop)"></div></td>' +
+      '<td class="q"><input class="inp" data-n="' + n + '" data-k="quantity" maxlength="13" inputmode="decimal" value="' + esc(it.quantity) + '" aria-label="Quantity of item ' + (n + 1) + '" autocomplete="off"></td>' +
+      '<td class="d" data-d></td>' +
+      '<td class="x">' + (S.items.length > 1 ? '<button class="icon-btn" type="button" data-rm="' + n + '" aria-label="Remove item ' + (n + 1) + '">&#10005;</button>' : "") + '</td></tr>';
+  }).join("");
+  $("btnAdd").disabled = S.items.length >= B.max_items;
+  S.items.forEach(function(_, n){paintItem(n);});
+}
+function paintItem(n){
+  var row = $("f_item" + (n + 1)); if (!row) return;
+  var cell = row.querySelector("[data-d]"), m = S.items[n].material, hit = m ? md("materials", m) : null;
+  cell.textContent = !m ? "" : hit ? hit.name : "Not in the verified list"; cell.className = "d" + (m && !hit ? " unknown" : "");
+}
+$("formBody").addEventListener("input", function(e){
+  var t = e.target; if (!t.dataset || t.dataset.n === undefined) return;
+  S.items[+t.dataset.n][t.dataset.k] = t.value.trim(); paintItem(+t.dataset.n); stale();
+});
+$("formBody").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-rm]") : null; if (!b) return;
+  S.items.splice(+b.dataset.rm, 1); renderItems(); stale();
+});
+function currentOrder(){
+  var o = Object.assign({}, S.order);
+  o.items = S.items.filter(function(i){return i.material || i.quantity;}).map(function(i){return {material:i.material, quantity:i.quantity};});
+  return o;
+}
+function stale(){
+  if (!S.checked) return;
+  S.checked = false; $("dockState").innerHTML = "The order changed. <b>Check it again.</b>";
+}
+
+/* ------------------------------ assistant: fill from text ------------------------------ */
+Array.prototype.forEach.call(document.querySelectorAll("[data-sample]"), function(b){
+  b.addEventListener("click", function(){$("reqText").value = SAMPLES[+b.dataset.sample]; $("reqText").focus();});
+});
+$("btnExtract").addEventListener("click", function(){
+  var btn = $("btnExtract"), old = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<i class="spin"></i>Reading the request';
+  api("/api/extract", {text:$("reqText").value}).then(function(r){
+    if (r.error) throw new Error(r.error);
+    var n = 0;
+    // values filled from an earlier text that this text no longer contains are cleared, so the form always matches the text
+    B.fields.forEach(function(f){
+      if (S.src[f.key] === "text" && !(f.key in r.fields)){S.order[f.key] = ""; S.src[f.key] = ""; $("i_" + f.key).value = ""; paintField(f.key);}
+    });
+    if (!r.items.length && S.itemsFromText){S.items = [{material:"", quantity:""}]; renderItems();}
+    S.itemsFromText = r.items.length > 0;
+    Object.keys(r.fields).forEach(function(k){
+      S.order[k] = r.fields[k]; S.src[k] = "text"; n++;
+      var inp = $("i_" + k); inp.value = r.fields[k]; paintField(k); flash(inp);
+    });
+    if (r.items.length){
+      S.items = r.items.slice(0, B.max_items); renderItems(); n += r.items.length;
+      Array.prototype.forEach.call($("itemRows").querySelectorAll("input"), flash);
+    }
+    $("extractBy").textContent = (n ? n + " value" + (n === 1 ? "" : "s") + " filled" : "Nothing filled") + (r.engine === "claude" ? " by Claude" : " by the built-in assistant");
+    $("notes").innerHTML = r.notes.map(function(x){return "<li>" + esc(x) + "</li>";}).join("");
+    S.checked = true; stale(); if (n) runCheck();
+  }).catch(function(err){
+    $("extractBy").textContent = ""; $("notes").innerHTML = "<li>" + esc(err.message) + "</li>";
+  }).then(function(){btn.disabled = false; btn.innerHTML = old;});
+});
+function flash(inp){inp.classList.remove("flash"); void inp.offsetWidth; inp.classList.add("flash");}
+
+/* ------------------------------ pre-flight check ------------------------------ */
+function runCheck(){
+  var btn = $("btnCheck"); btn.disabled = true; btn.innerHTML = '<i class="spin dark"></i>Checking';
+  return api("/api/check", {order:currentOrder(), text:$("reqText").value, ai:true}).then(function(r){
+    S.issues = r.issues; S.checked = true; renderChecks(r); return r;
+  }).catch(function(err){
+    $("dockState").textContent = err.message; return null;
+  }).then(function(r){btn.disabled = false; btn.textContent = "Check the order"; return r;});
+}
+function renderChecks(r){
+  var order = {error:0, warn:1, ok:2}, c = {error:0, warn:0, ok:0};
+  var list = r.issues.slice().sort(function(a, b){return order[a.level] - order[b.level];});
+  list.forEach(function(i){c[i.level]++;}); S.counts = c;
+  $("checks").innerHTML = list.map(function(i){
+    return '<li><span class="mark ' + i.level + '">' + ICON[i.level] + '</span><div><b>' + esc(i.title) + '</b>' +
+      (i.source === "claude" ? '<span class="by">Claude</span>' : "") + (i.text ? "<small>" + esc(i.text) + "</small>" : "") + "</div></li>";
+  }).join("");
+  show($("checksEmpty"), !list.length);
+  $("checkSub").textContent = (r.engine === "claude" ? "Fixed rules plus a review by Claude against the request text." : "Fixed rules: formats, verified master data, duplicate PO numbers.") + (r.note ? " " + r.note : "");
+  Array.prototype.forEach.call(document.querySelectorAll(".f, #f_items, #itemRows tr"), function(el){
+    el.classList.remove("bad", "warn"); var p = el.querySelector("[data-problem]"); if (p) p.textContent = "";
+  });
+  list.filter(function(i){return i.level !== "ok";}).reverse().forEach(function(i){
+    var el = $("f_" + i.field); if (!el) return;
+    if (el.classList.contains("f")){el.classList.remove("bad", "warn"); el.classList.add(i.level === "error" ? "bad" : "warn");}
+    var p = el.querySelector("[data-problem]"); if (p){p.textContent = i.title; p.style.color = i.level === "error" ? "" : "var(--amber-deep)";}
+  });
+  var s = c.error ? "<b>" + c.error + " to fix</b> before the order can start" : c.warn ? "<b>Ready to start.</b> " + c.warn + " point" + (c.warn === 1 ? "" : "s") + " to look at first" : "<b>Ready to start.</b> All " + c.ok + " checks passed";
+  $("dockState").innerHTML = s;
+}
+$("btnCheck").addEventListener("click", function(){runCheck();});
+
+/* ------------------------------ start: SAP sign-in ------------------------------ */
+$("btnStart").addEventListener("click", function(){
+  runCheck().then(function(r){
+    if (!r) return;
+    if (S.counts.error){
+      var first = document.querySelector(".f.bad .inp, #itemRows .inp");
+      $("checks").scrollIntoView({behavior:"smooth", block:"center"}); if (first) first.focus({preventScroll:true});
+      return;
+    }
+    openStart();
+  });
+});
+function openStart(){
+  var sel = $("sSid");
+  sel.innerHTML = B.systems.map(function(s){
+    return '<option value="' + s.sid + '"' + (s.blocked ? " disabled" : "") + ">" + s.sid + " " + esc(s.role) + (s.blocked ? " (blocked)" : "") + "</option>";
+  }).join("");
+  var sys = B.systems.filter(function(s){return !s.blocked;})[0];
+  sel.value = sys.sid; $("sClient").value = sys.client; $("sUser").value = B.user.sap_user || "";
+  $("sPass").value = ""; $("oSide").checked = B.side_by_side; $("oDry").checked = false; $("oAi").checked = false;
+  show($("oAiWrap"), B.ai.enabled); show($("startErr"), false);
+  $("dlgStart").showModal(); ($("sUser").value ? $("sPass") : $("sUser")).focus();
+}
+$("sCancel").addEventListener("click", function(){$("sPass").value = ""; $("dlgStart").close();});
+$("startForm").addEventListener("submit", function(e){
+  e.preventDefault(); var btn = $("sGo"); btn.disabled = true; show($("startErr"), false);
+  var payload = {system:{sid:$("sSid").value, client:$("sClient").value.trim(), user:$("sUser").value.trim()},
+    password:$("sPass").value, order:currentOrder(),
+    options:{side_by_side:$("oSide").checked, dry_run:$("oDry").checked, ai_screens:$("oAi").checked}};
+  $("sPass").value = "";
+  api("/api/run", payload).then(function(){
+    payload.password = ""; $("dlgStart").close(); S.lastSeq = -1;
+    $("sapScreen").innerHTML = '<p class="wait">Waiting for the SAP window</p>';
+    go("run"); startPolling();
+  }).catch(function(err){
+    payload.password = ""; $("startErr").textContent = err.message; show($("startErr"), true); $("sPass").focus();
+  }).then(function(){btn.disabled = false;});
+});
+
+/* ------------------------------ run: steps and live SAP screen ------------------------------ */
+function startPolling(){clearInterval(S.poll); tick(); S.poll = setInterval(tick, 800);}
+function tick(){
+  api("/api/status").then(function(st){
+    if (st.state === "idle"){clearInterval(S.poll); go("compose"); return;}
+    renderRun(st);
+    if (st.state !== "running"){
+      clearInterval(S.poll);
+      setTimeout(function(){api("/api/status").then(function(fin){renderResult(fin); go("result");});}, 900);
+    }
+  }).catch(function(){});
+}
+function renderRun(st){
+  var done = st.steps.length, total = st.plan.length, cur = st.current;
+  var fail = st.steps.filter(function(s){return s.status === "FAIL";})[0];
+  $("runTitle").textContent = (st.dry_run ? "Trial run in SAP " : "Creating the sales order in SAP ") + st.system.sid;
+  $("runSub").textContent = "Signed in as " + st.system.user + ", client " + st.system.client + ". PO " + st.order.po_number + " for customer " + st.order.sold_to + ".";
+  var active = cur ? cur.no : Math.min(done, total);
+  $("indNum").textContent = active || 1;
+  $("indName").textContent = cur ? cur.name : st.message;
+  $("indOf").textContent = "Step " + (active || 1) + " of " + total;
+  $("clock").textContent = mmss(st.elapsed);
+  $("indicator").className = "indicator" + (st.state === "done" ? " done" : st.state === "failed" ? " fail" : "");
+  var html = '<i class="car' + (st.state === "done" ? " done" : fail ? " fail" : "") + '" id="car" aria-hidden="true"></i>';
+  st.plan.forEach(function(p, i){
+    var no = i + 1, rec = st.steps[i], cls = "pending", stt = "", sub = p.what;
+    if (rec){
+      cls = rec.status === "PASS" ? "pass" : rec.status === "FAIL" ? "fail" : "pending";
+      stt = rec.status === "PASS" ? "Done in " + dur(rec.duration) : rec.status === "FAIL" ? "Stopped" : "Skipped";
+      sub = rec.detail || p.what;
+    } else if (cur && cur.no === no){cls = "running"; stt = mmss(cur.elapsed);}
+    html += '<li class="' + cls + '" data-no="' + no + '"><span class="no">' + no + '</span><div><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small>' +
+      (rec && rec.screenshot ? '<button class="thumb" type="button" data-shot="' + esc(rec.screenshot) + '" data-cap="Step ' + no + ": " + esc(p.name) + '">View the SAP screen</button>' : "") +
+      '</div><span class="st">' + (cls === "running" ? '<i class="spin dark" style="display:inline-block;vertical-align:-3px;margin-right:6px"></i>' : "") + stt + "</span></li>";
+  });
+  var old = $("car"), prev = old ? old.style.transform : "";
+  $("shaft").innerHTML = html;
+  var car = $("car"), row = $("shaft").querySelector('li[data-no="' + (fail ? fail.no : active || 1) + '"]');
+  car.style.transform = prev;
+  if (row){var y = row.offsetTop + 10; requestAnimationFrame(function(){car.style.transform = "translateY(" + y + "px)";});}
+  $("sapTitle").textContent = st.live_title || "SAP " + st.system.sid;
+  show($("liveTag"), st.state === "running");
+  if (st.simulated){$("sapScreen").innerHTML = mockScreen(st);}
+  else if (st.live_seq !== S.lastSeq && st.live_seq > 0){
+    S.lastSeq = st.live_seq;
+    var img = $("sapScreen").querySelector("img");
+    if (!img){$("sapScreen").innerHTML = '<img alt="Live view of the SAP window" data-shot="/api/live" data-cap="Live SAP screen">'; img = $("sapScreen").querySelector("img");}
+    var next = new Image(); next.onload = function(){img.src = next.src;}; next.src = "/api/live?s=" + st.live_seq;
+  }
+}
+function mockScreen(st){
+  var o = st.order, t = st.live_title || "SAP Logon", rows = "", msg = "", cmd = "";
+  var n = st.current ? st.current.no : st.steps.length;
+  if (/Easy Access/.test(t)){msg = "Signed in as " + st.system.user;}
+  if (/Create/.test(t)){
+    cmd = "/nVA01"; rows = "<dt>Order type</dt><dd><span>" + esc(o.order_type) + "</span></dd><dt>Sales area</dt><dd><span>" + esc(o.sales_org + " / " + o.distr_channel + " / " + o.division) + "</span></dd>";
+    if (n >= 3){rows += "<dt>Sold-to party</dt><dd><span>" + esc(o.sold_to) + "</span></dd><dt>Cust. reference</dt><dd><span>" + esc(o.po_number) + "</span></dd>" +
+      o.items.map(function(i, k){return "<dt>Item " + (k + 1) * 10 + "</dt><dd><span>" + esc(i.material) + "</span> <span style='min-width:50px'>" + esc(i.quantity) + "</span></dd>";}).join("");}
+    if (n >= 4){msg = "Saving the document";}
+  }
+  if (/Display/.test(t)){
+    cmd = "/nVA03"; rows = "<dt>Sold-to party</dt><dd><span>" + esc(o.sold_to) + "</span></dd><dt>Cust. reference</dt><dd><span>" + esc(o.po_number) + "</span></dd>" +
+      o.items.map(function(i, k){return "<dt>Item " + (k + 1) * 10 + "</dt><dd><span>" + esc(i.material) + "</span> <span style='min-width:50px'>" + esc(i.quantity) + "</span></dd>";}).join("");
+    msg = "Order displayed";
+  }
+  return '<div class="mock"><span class="ribbon">Simulation, not a real SAP screen</span><div class="cmd">' + (cmd || "&nbsp;") + "</div><h4>" + esc(t) + "</h4><dl>" + rows + '</dl><div class="sbar">' + (esc(msg) || "&nbsp;") + "</div></div>";
+}
+
+/* ------------------------------ result ------------------------------ */
+function renderResult(st){
+  var ok = st.overall === "PASS", dry = st.dry_run && ok, o = st.order;
+  var failed = st.steps.filter(function(s){return s.status === "FAIL";})[0];
+  var cust = md("customers", o.sold_to);
+  var h = '<div class="verdict' + (dry ? " dry" : ok ? "" : " fail") + '"><div class="seal">' + (dry ? ICON.big_dry : ok ? ICON.big_ok : ICON.big_fail) + "</div><div>";
+  if (dry){
+    h += '<div class="k">Trial run finished</div><div class="ordno" style="font-size:34px">Nothing was saved</div><p>The order was filled in SAP and left unsaved. Start again without the trial option to create it.</p>';
+  } else if (ok){
+    h += '<div class="k">Sales order created in SAP ' + esc(st.system.sid) + '</div><div class="ordno">' + esc(st.order_number) + "</div>" +
+      "<p>" + esc(st.ai_summary || ("For " + (cust ? cust.name : "customer " + o.sold_to) + ", PO " + o.po_number + ". The number was read back from SAP in VA03.")) + "</p>";
+  } else {
+    h += '<div class="k">The process stopped</div><div class="ordno" style="font-size:34px">' + esc(failed ? "Step " + failed.no + ": " + failed.name : "No order was created") + "</div>" +
+      "<p>" + esc(st.explanation) + "</p>";
+  }
+  h += '<div class="facts" style="margin-top:14px"><div><b>' + dur(st.elapsed) + "</b>run time</div>" +
+       "<div><b>" + st.steps.filter(function(s){return s.status === "PASS";}).length + " of " + st.plan.length + "</b>steps passed</div>" +
+       (ok && !dry ? "<div><b>about " + B.stats.manual_minutes + " min</b>by hand, for comparison</div>" : "") + "</div></div>";
+  h += '<div class="acts">' + (ok && !dry ? '<button class="btn primary" type="button" id="rShow">Show the order in SAP</button>' : "") +
+       (st.report ? '<a class="btn" href="' + esc(st.report) + '" target="_blank" rel="noopener">Open the evidence report</a>' : "") +
+       '<button class="btn' + (ok ? "" : " primary") + '" type="button" id="rNew">' + (ok && !dry ? "Create another order" : "Back to the order") + "</button></div></div>";
+  h += '<div class="resgrid"><div><div class="sapwin"><div class="tb"><span class="ttl">' + esc(ok ? "SAP final screen: " : "Where SAP stopped: ") + esc((st.steps.filter(function(s){return s.title;}).pop() || {}).title || "") + "</span></div>" +
+       '<div class="screen">' + (st.final_shot ? '<img src="' + esc(st.final_shot) + '" alt="Final SAP screen" data-shot="' + esc(st.final_shot) + '" data-cap="Final SAP screen">' : st.simulated ? mockScreen(st) : '<p class="wait">No screenshot was taken</p>') + "</div></div>";
+  if (st.ai_screen){
+    h += '<div class="msg ' + (st.ai_screen.matches ? "fine" : "note") + '" style="margin-top:14px">Claude read the screen: order ' + esc(st.ai_screen.order_number || "not visible") +
+         (st.ai_screen.matches ? ", matching the run. " : ", which differs from the run. Check the screenshot. ") + esc(st.ai_screen.remarks) + "</div>";
+  }
+  h += '</div><div style="display:grid;gap:20px"><div class="panel"><header><h2>' + (ok && !dry ? "What was written to SAP" : "What the order contains") + '</h2><p>Each value and the SAP field that holds it</p></header><div class="in scroll"><table class="map"><thead><tr><th>Field</th><th>Value</th><th>SAP field</th></tr></thead><tbody>';
+  B.fields.forEach(function(f){
+    if (!o[f.key]) return;
+    h += "<tr><td>" + esc(f.label.replace(/ \(.*/, "")) + '</td><td class="v">' + esc(o[f.key]) + '</td><td><span class="sapname" title="' + esc(f.screen) + '">' + f.sap + "</span></td></tr>";
+  });
+  o.items.forEach(function(i, k){
+    var m = md("materials", i.material);
+    h += "<tr><td>Item " + (k + 1) * 10 + '</td><td class="v">' + esc(i.quantity) + " x " + esc(i.material) + (m ? '<small style="display:block;font-weight:400;color:var(--ink-2)">' + esc(m.name) + "</small>" : "") + '</td><td><span class="sapname">' + B.item_fields[0].sap + "</span></td></tr>";
+  });
+  h += '</tbody></table></div></div><div class="panel"><header><h2>Steps</h2></header><div class="in"><ol class="steplist">';
+  st.steps.forEach(function(s){
+    var lv = s.status === "PASS" ? "ok" : s.status === "FAIL" ? "error" : "warn";
+    h += '<li><span class="mark ' + lv + '">' + ICON[lv] + "</span><div><b>" + esc(s.name) + "</b><small>" + esc(s.detail) + "</small>" +
+      (s.screenshot ? '<button class="btn quiet" style="padding:0;min-height:24px;font-weight:400;font-size:13px" type="button" data-shot="' + esc(s.screenshot) + '" data-cap="Step ' + s.no + ": " + esc(s.name) + '">View the SAP screen</button>' : "") +
+      '</div><span class="t">' + (s.status === "SKIPPED" ? "skipped" : dur(s.duration)) + "</span></li>";
+  });
+  h += "</ol></div></div></div></div>";
+  $("vResult").innerHTML = h;
+  $("rNew").addEventListener("click", function(){
+    if (ok && !dry){
+      ["po_number", "sold_to", "ship_to"].forEach(function(k){S.order[k] = ""; S.src[k] = ""; $("i_" + k).value = ""; paintField(k);});
+      S.items = [{material:"", quantity:""}]; renderItems(); S.itemsFromText = false;
+      $("reqText").value = ""; $("notes").innerHTML = ""; $("extractBy").textContent = ""; $("checks").innerHTML = ""; show($("checksEmpty"), true);
+      S.checked = false; $("dockState").textContent = "Fill the order, then check it.";
+    }
+    api("/api/history").then(function(d){B.stats = d.stats; renderTally(d.stats);});
+    go("compose");
+  });
+  var sh = $("rShow");
+  if (sh){sh.addEventListener("click", function(){
+    sh.disabled = true;
+    api("/api/sap/show-order", {}).then(function(r){sh.textContent = r.message;}).catch(function(err){sh.textContent = err.message; sh.style.whiteSpace = "normal";});
+  });}
+}
+
+/* ------------------------------ history ------------------------------ */
+function loadHistory(){
+  api("/api/history").then(function(d){
+    B.stats = d.stats; renderTally(d.stats);
+    if (!d.runs.length){$("histTable").innerHTML = '<tr><td class="empty" style="padding:28px 20px">No runs yet. Create the first order from the New order page.</td></tr>'; return;}
+    $("histTable").innerHTML = "<thead><tr><th>Date</th><th>Result</th><th>Order</th><th>Customer</th><th>PO number</th><th>Items</th><th>Run time</th><th>Started by</th><th></th></tr></thead><tbody>" +
+      d.runs.map(function(r){
+        var c = md("customers", r.sold_to), tag = r.dry_run && r.status === "PASS" ? ["dry", "Trial"] : r.status === "PASS" ? ["pass", "Created"] : ["fail", "Stopped"];
+        return "<tr><td>" + esc(r.date) + '</td><td><span class="tag ' + tag[0] + '">' + tag[1] + "</span></td><td><b>" + esc(r.order_number || "") + "</b>" + (r.failed_step ? '<small style="color:var(--ink-2)">' + esc(r.failed_step) + "</small>" : "") +
+          "</td><td>" + esc(c ? c.name : r.sold_to) + "</td><td>" + esc(r.po_number) + "</td><td>" + esc((r.items || []).map(function(i){return i.quantity + " x " + i.material;}).join(", ")) +
+          "</td><td>" + dur(r.seconds) + "</td><td>" + esc(r.app_user) + "</td><td>" + (r.evidence ? '<a href="/evidence/' + esc(r.evidence) + '/report.html" target="_blank" rel="noopener" style="color:var(--link)">Evidence</a>' : "") + "</td></tr>";
+      }).join("") + "</tbody>";
+  });
+}
+
+/* ------------------------------ screenshot viewer ------------------------------ */
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("[data-shot]") : null; if (!t) return;
+  $("shotImg").src = t.dataset.shot + (t.dataset.shot === "/api/live" ? "?v=" + Date.now() : "");
+  $("shotCap").textContent = t.dataset.cap || ""; $("dlgShot").showModal();
+});
+$("shotClose").addEventListener("click", function(){$("dlgShot").close();});
+$("dlgShot").addEventListener("click", function(e){if (e.target === $("dlgShot")) $("dlgShot").close();});
+
+boot();
+</script>
+</body>
+</html>

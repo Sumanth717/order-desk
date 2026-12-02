@@ -1,0 +1,25 @@
+{
+  "runs": [
+    {
+      "id": "20261202_112341",
+      "date": "02.12.2026 11:24",
+      "app_user": "de1",
+      "sap_user": "palagani",
+      "system": "DE1",
+      "status": "FAIL",
+      "order_number": "",
+      "po_number": "4500012345",
+      "sold_to": "1046414",
+      "items": [
+        {
+          "material": "582813",
+          "quantity": "2"
+        }
+      ],
+      "seconds": 76,
+      "dry_run": false,
+      "failed_step": "Save the order",
+      "evidence": "run_20261202_112341"
+    }
+  ]
+}

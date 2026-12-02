@@ -1,0 +1,191 @@
+{
+  "system": {
+    "sid": "DE1",
+    "sysname": "OSC DE1 Development",
+    "client": "200",
+    "user": "palagani",
+    "language": "EN"
+  },
+  "evidence_folder": "C:\\Users\\palagani\\Downloads\\Order_Desk_App\\desk_evidence",
+  "va01": {
+    "initial_screen_title": "Initial Screen",
+    "save_popup_title": "Incomplete",
+    "save_popup_keys": [
+      {
+        "key": "TAB",
+        "mods": [
+          "SHIFT"
+        ]
+      },
+      {
+        "key": "ENTER"
+      }
+    ],
+    "order": {
+      "order_type": "YA2O",
+      "sales_org": "2770",
+      "distr_channel": "00",
+      "division": "04",
+      "sold_to": "1046414",
+      "ship_to": "",
+      "po_number": "SMOKETEST-001",
+      "items": [
+        {
+          "material": "582813",
+          "quantity": "1"
+        }
+      ]
+    },
+    "recipe": {
+      "initial": [
+        {
+          "type": "{order_type}"
+        },
+        {
+          "key": "TAB"
+        },
+        {
+          "type": "{sales_org}"
+        },
+        {
+          "key": "TAB"
+        },
+        {
+          "type": "{distr_channel}"
+        },
+        {
+          "key": "TAB"
+        },
+        {
+          "type": "{division}"
+        },
+        {
+          "key": "ENTER"
+        },
+        {
+          "wait_title": "Overview",
+          "timeout": 30
+        }
+      ],
+      "header": [
+        {
+          "type": "{sold_to}"
+        },
+        {
+          "key": "TAB"
+        },
+        {
+          "type": "{ship_to}"
+        },
+        {
+          "key": "TAB"
+        },
+        {
+          "type": "{po_number}"
+        }
+      ],
+      "to_first_material": [
+        {
+          "key": "ENTER"
+        },
+        {
+          "sleep": 2
+        }
+      ],
+      "item": [
+        {
+          "type": "{material}"
+        },
+        {
+          "key": "TAB",
+          "times": 2
+        },
+        {
+          "type": "{quantity}"
+        },
+        {
+          "key": "TAB",
+          "mods": [
+            "SHIFT"
+          ],
+          "times": 2
+        },
+        {
+          "key": "DOWN"
+        }
+      ],
+      "after_items": [
+        {
+          "key": "ENTER"
+        },
+        {
+          "sleep": 3
+        },
+        {
+          "key": "F8"
+        },
+        {
+          "sleep": 2
+        }
+      ]
+    }
+  },
+  "va03": {
+    "initial_title": "Display",
+    "overview_title": "Overview"
+  },
+  "desk": {
+    "systems": [
+      {
+        "sid": "DE1",
+        "sysname": "OSC DE1 Development",
+        "client": "200",
+        "role": "Development"
+      },
+      {
+        "sid": "PE1",
+        "sysname": "OSC PE1 Production",
+        "client": "200",
+        "role": "Production"
+      }
+    ],
+    "protected_systems": [
+      "PE1",
+      "PE3"
+    ],
+    "manual_minutes": 6,
+    "logon_timeout": 40,
+    "key_delay": 0.6,
+    "side_by_side": true,
+    "app_width_share": 0.38,
+    "max_items": 5,
+    "master_data": {
+      "sales_areas": [
+        {
+          "sales_org": "2770",
+          "distr_channel": "00",
+          "division": "04"
+        }
+      ],
+      "order_types": [
+        {
+          "id": "YA2O",
+          "name": "SP Order 3rd. Pty."
+        }
+      ],
+      "customers": [
+        {
+          "id": "1046414",
+          "name": "LEWRAY INVESTMENTS PTY LTD",
+          "city": "Johannesburg"
+        }
+      ],
+      "materials": [
+        {
+          "id": "582813",
+          "name": "Guide shoe I14 BFK 16"
+        }
+      ]
+    }
+  }
+}
